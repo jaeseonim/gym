@@ -53,14 +53,12 @@
   .day {
     aspect-ratio: 1; border: 0; border-radius: 50%; background: transparent;
     font: inherit; font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums;
-    display: flex; align-items: center; justify-content: center; cursor: pointer;
-    transition: background .15s, transform .1s;
+    display: flex; align-items: center; justify-content: center;
+    transition: background .15s;
   }
-  .day:active { transform: scale(.92); }
   .day.done { background: var(--accent); color: #fff; font-weight: 700; }
   .day.today:not(.done) { box-shadow: inset 0 0 0 2px var(--accent); font-weight: 700; }
-  .day.future { color: #cfccc4; cursor: default; }
-  .day.future:active { transform: none; }
+  .day.future { color: #cfccc4; }
 
   /* Button */
   .bottom {
@@ -230,13 +228,12 @@ function render() {
   const count = new Date(y, mo + 1, 0).getDate();
   for (let d = 1; d <= count; d++) {
     const key = `${y}-${pad(mo + 1)}-${pad(d)}`;
-    const b = document.createElement("button");
+    const b = document.createElement("div");
     b.className = "day";
     b.textContent = d;
     if (days.has(key)) b.classList.add("done");
     if (key === todayKey) b.classList.add("today");
-    if (key > todayKey) { b.classList.add("future"); b.disabled = true; }
-    else b.onclick = () => toggle(key);
+    if (key > todayKey) b.classList.add("future");
     grid.appendChild(b);
   }
 
