@@ -59,6 +59,30 @@
   .day.done { background: var(--accent); color: #fff; font-weight: 700; }
   .day.today:not(.done) { box-shadow: inset 0 0 0 2px var(--accent); font-weight: 700; }
   .day.future { color: #cfccc4; }
+  .day.tap { cursor: pointer; }
+  .day.tap:active { transform: scale(.92); }
+  .cal-tip { text-align: center; font-size: 12px; color: var(--muted); margin: 10px 0 0; }
+
+  /* Confirm sheet */
+  .sheet-bg {
+    position: fixed; inset: 0; background: rgba(28,27,25,.35); z-index: 20;
+    display: flex; align-items: flex-end; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .sheet-bg.show { opacity: 1; pointer-events: auto; }
+  .sheet {
+    width: 100%; max-width: 440px; background: var(--card); border-radius: 24px 24px 0 0;
+    padding: 22px 20px calc(env(safe-area-inset-bottom) + 18px);
+    transform: translateY(20px); transition: transform .2s;
+  }
+  .sheet-bg.show .sheet { transform: none; }
+  .sheet h3 { margin: 0 0 6px; font-size: 18px; }
+  .sheet p { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+  .sheet .row { display: flex; gap: 10px; }
+  .sheet button { flex: 1; height: 54px; border: 0; border-radius: 16px; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .sheet .cancel { background: var(--bg); color: var(--ink); }
+  .sheet .ok { background: var(--accent); color: #fff; }
+  .sheet .ok.danger { background: #fdecea; color: #d9534f; }
 
   /* Button */
   .bottom {
@@ -128,6 +152,7 @@
       <button class="nav" id="next" aria-label="Next month">›</button>
     </div>
     <div class="grid" id="grid"></div>
+    <p class="cal-tip">Tap a past day to add or remove it</p>
   </section>
 
   <button class="logout hidden" id="logout">Sign out</button>
@@ -141,6 +166,17 @@
 </div>
 
 <div class="toast" id="toast"></div>
+
+<div class="sheet-bg" id="sheetBg">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <h3 id="sheetTitle"></h3>
+    <p id="sheetText"></p>
+    <div class="row">
+      <button class="cancel" id="sheetNo">Cancel</button>
+      <button class="ok" id="sheetYes"></button>
+    </div>
+  </div>
+</div>
 
 <script type="module">
 // ===== Paste your Firebase config here =====
@@ -234,6 +270,10 @@ function render() {
     if (days.has(key)) b.classList.add("done");
     if (key === todayKey) b.classList.add("today");
     if (key > todayKey) b.classList.add("future");
+    else {
+      b.classList.add("tap");
+      b.onclick = () => askToggle(key);
+    }
     grid.appendChild(b);
   }
 
@@ -262,6 +302,24 @@ async function toggle(key) {
   }
   busy = false;
 }
+
+// Confirm before changing a day from the calendar
+let pending = null;
+function askToggle(key) {
+  const had = days.has(key);
+  const [yy, mm, dd] = key.split("-").map(Number);
+  const label = new Date(yy, mm - 1, dd).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+  $("sheetTitle").textContent = label;
+  $("sheetText").textContent = had ? "Remove this workout?" : "Mark this day as a workout?";
+  $("sheetYes").textContent = had ? "Remove" : "Add";
+  $("sheetYes").classList.toggle("danger", had);
+  pending = key;
+  $("sheetBg").classList.add("show");
+}
+function closeSheet() { pending = null; $("sheetBg").classList.remove("show"); }
+$("sheetNo").onclick = closeSheet;
+$("sheetBg").onclick = (e) => { if (e.target === $("sheetBg")) closeSheet(); };
+$("sheetYes").onclick = () => { const k = pending; closeSheet(); if (k) toggle(k); };
 
 let toastTimer;
 function toast(msg) {
